@@ -1,0 +1,194 @@
+﻿@model RegistroFacturas_MVC.Models.Factura
+
+@{
+    ViewData["Title"] = "Registrar Factura";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header bg-primary text-white text-center rounded-top-4">
+            <h3 class="mb-0">🧾 Registro de Factura</h3>
+        </div>
+        <div class="card-body p-4">
+
+            @if (TempData["MensajeExito"] != null)
+            {
+                <div class="alert alert-success text-center fw-semibold">
+                    @TempData["MensajeExito"]
+                </div>
+            }
+
+            <form asp-action="Crear" method="post" id="formFactura" novalidate>
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <!-- Datos del Cliente -->
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="card-header bg-light fw-semibold">Datos del Cliente</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="DocumentoCliente" class="form-label"></label>
+                                <input asp-for="DocumentoCliente" class="form-control" required />
+                                <span asp-validation-for="DocumentoCliente" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Fecha" class="form-label"></label>
+                                <input asp-for="Fecha" class="form-control" type="date" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Nombres" class="form-label"></label>
+                                <input asp-for="Nombres" class="form-control" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Apellidos" class="form-label"></label>
+                                <input asp-for="Apellidos" class="form-control" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Telefono" class="form-label"></label>
+                                <input asp-for="Telefono" class="form-control numeric-only" required />
+                            </div>
+
+                            <div class="col-md-12">
+                                <label asp-for="Direccion" class="form-label"></label>
+                                <input asp-for="Direccion" class="form-control" required />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Artículos -->
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
+                        <span>Artículos</span>
+                        <button type="button" id="agregarFila" class="btn btn-sm btn-outline-primary">➕ Agregar artículo</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table id="tablaArticulos" class="table table-striped mb-0 align-middle">
+                            <thead class="table-primary text-center">
+                                <tr>
+                                    <th style="width:30%">Código</th>
+                                    <th style="width:30%">Cantidad</th>
+                                    <th style="width:40%">Precio Unitario</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input name="Items[0].CodigoArticulo" class="form-control numeric-only text-center" required /></td>
+                                    <td><input name="Items[0].Cantidad" class="form-control numeric-only cantidad text-center" required /></td>
+                                    <td><input name="Items[0].PrecioUnitario" class="form-control numeric-only precio text-center" required /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Totales -->
+                <div class="card mb-4 border-0 shadow-sm">
+                    <div class="card-header bg-light fw-semibold">Totales</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Valor Bruto</label>
+                                <input id="valorBruto" class="form-control text-end" readonly />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Descuento (5%)</label>
+                                <input id="valorDescuento" class="form-control text-end" readonly />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">IVA (19%)</label>
+                                <input id="valorIVA" class="form-control text-end" readonly />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Total a Pagar</label>
+                                <input id="valorTotal" class="form-control text-end fw-bold bg-success-subtle border-success" readonly />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="d-flex justify-content-between align-items-center">
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        📋 Ver Facturas Registradas
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg px-4">
+                        💾 Grabar Factura
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        //  Solo números
+        document.addEventListener("input", function (e) {
+            if (e.target.classList.contains("numeric-only")) {
+                e.target.value = e.target.value.replace(/[^0-9.]/g, '');
+            }
+            calcularTotales();
+        });
+
+        //  Agregar filas dinámicas
+        document.getElementById("agregarFila").addEventListener("click", function () {
+            const tbody = document.querySelector("#tablaArticulos tbody");
+            const index = tbody.rows.length;
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><input name="Items[${index}].CodigoArticulo" class="form-control numeric-only text-center" required /></td>
+                <td><input name="Items[${index}].Cantidad" class="form-control numeric-only cantidad text-center" required /></td>
+                <td><input name="Items[${index}].PrecioUnitario" class="form-control numeric-only precio text-center" required /></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        //  Calcular totales dinámicamente
+        function calcularTotales() {
+            let bruto = 0;
+            document.querySelectorAll("#tablaArticulos tbody tr").forEach(row => {
+                const cantidad = parseFloat(row.querySelector(".cantidad")?.value) || 0;
+                const precio = parseFloat(row.querySelector(".precio")?.value) || 0;
+                bruto += cantidad * precio;
+            });
+
+            const descuento = bruto >= 500000 ? bruto * 0.05 : 0;
+            const iva = (bruto - descuento) * 0.19;
+            const total = bruto - descuento + iva;
+
+            document.getElementById("valorBruto").value = bruto.toLocaleString('es-CO', { style: 'currency', currency: 'COP' });
+            document.getElementById("valorDescuento").value = descuento.toLocaleString('es-CO', { style: 'currency', currency: 'COP' });
+            document.getElementById("valorIVA").value = iva.toLocaleString('es-CO', { style: 'currency', currency: 'COP' });
+            document.getElementById("valorTotal").value = total.toLocaleString('es-CO', { style: 'currency', currency: 'COP' });
+        }
+
+        //  Validar antes de enviar
+        document.getElementById("formFactura").addEventListener("submit", function (e) {
+            const filas = document.querySelectorAll("#tablaArticulos tbody tr");
+            let valido = true;
+            filas.forEach(row => {
+                row.querySelectorAll("input[required]").forEach(input => {
+                    if (!input.value.trim()) {
+                        input.classList.add("is-invalid");
+                        valido = false;
+                    } else {
+                        input.classList.remove("is-invalid");
+                    }
+                });
+            });
+
+            if (!valido) {
+                e.preventDefault();
+                const alerta = document.createElement("div");
+                alerta.className = "alert alert-danger text-center mt-3 fw-semibold";
+                alerta.innerText = "⚠️ Debe diligenciar todos los campos antes de grabar.";
+                document.querySelector(".card-body").prepend(alerta);
+                setTimeout(() => alerta.remove(), 4000);
+            }
+        });
+    </script>
+}

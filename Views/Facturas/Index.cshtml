@@ -1,0 +1,49 @@
+﻿@model IEnumerable<RegistroFacturas_MVC.Models.Factura>
+
+@{
+    ViewData["Title"] = "Listado de Facturas";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center rounded-top-4">
+            <h3 class="mb-0">📋 Facturas Registradas</h3>
+            <a asp-action="Crear" class="btn btn-light text-primary fw-semibold">➕ Nueva Factura</a>
+        </div>
+
+        <div class="card-body">
+            <table class="table table-striped table-hover align-middle text-center">
+                <thead class="table-primary">
+                    <tr>
+                        <th>#</th>
+                        <th>Documento</th>
+                        <th>Cliente</th>
+                        <th>Fecha</th>
+                        <th>Valor Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var f in Model)
+                        {
+                            <tr>
+                                <td>@f.FacturaId</td>
+                                <td>@f.DocumentoCliente</td>
+                                <td>@f.Nombres @f.Apellidos</td>
+                                <td>@f.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td class="fw-bold text-success">@f.ValorTotal.ToString("C0", new System.Globalization.CultureInfo("es-CO"))</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-muted text-center py-4">No hay facturas registradas.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
